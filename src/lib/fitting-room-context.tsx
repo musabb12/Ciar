@@ -10,7 +10,7 @@ import type {
   UserInputMode,
 } from "@/lib/virtual-fitting/types"
 import type { FittingRoomMeasurementField } from "@/lib/fitting-room-config"
-import { fileToBase64 } from "@/lib/virtual-fitting/validate-user-image"
+import { fileToBase64, resolveUserImageMime } from "@/lib/virtual-fitting/validate-user-image"
 import { submitVirtualTryOn, VirtualFittingError } from "@/lib/virtual-fitting/client-service"
 import { validateBodyMeasurements, pickBodyMeasurementValues } from "@/components/fitting-room/BodyMeasurementsForm"
 import { splitMeasurementFields, normalizeMeasurementFields, defaultMeasurementFields } from "@/lib/fitting-room-config"
@@ -248,6 +248,13 @@ export function FittingRoomProvider({ children }: { children: React.ReactNode })
           })
           return
         }
+        if (!resolveUserImageMime(state.userImage.file)) {
+          dispatch({
+            type: "SET_ERROR",
+            error: isAr ? "صيغة الصورة غير مدعومة" : "Unsupported image format",
+          })
+          return
+        }
         const profileValidation = validateBodyMeasurements(profileFields, state.bodyMeasurements, isAr)
         if (!profileValidation.ok) {
           dispatch({ type: "SET_MEASUREMENT_ERRORS", errors: profileValidation.errors })
@@ -288,12 +295,17 @@ export function FittingRoomProvider({ children }: { children: React.ReactNode })
         }, 900)
 
         try {
-          const payload =
+          const photoMime =
             mode === "photo" && state.userImage
+              ? resolveUserImageMime(state.userImage.file)
+              : null
+
+          const payload =
+            mode === "photo" && state.userImage && photoMime
               ? {
                   inputMode: "photo" as const,
                   userImageBase64: await fileToBase64(state.userImage.file),
-                  userImageMimeType: state.userImage.file.type as "image/jpeg" | "image/png" | "image/webp",
+                  userImageMimeType: photoMime,
                   garmentImageUrl: selectedGarment.imageUrl,
                   garmentId: selectedGarment.id,
                   locale: isAr ? "ar" : "en",

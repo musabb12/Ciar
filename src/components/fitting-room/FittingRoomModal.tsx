@@ -115,6 +115,14 @@ export function FittingRoomModal() {
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeFittingRoom()}>
       <DialogContent
         showCloseButton={false}
+        // Keep the modal open when the OS file picker steals focus (upload flow).
+        onFocusOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          const target = e.target as HTMLElement | null
+          if (target?.closest?.('input[type="file"]')) {
+            e.preventDefault()
+          }
+        }}
         className={cn(
           "fitting-room-dialog max-w-[min(1100px,calc(100vw-1rem))] gap-0 overflow-hidden border-border p-0",
           "bg-background shadow-2xl",
